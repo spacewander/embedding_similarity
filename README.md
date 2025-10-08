@@ -39,6 +39,20 @@ Or using the short form:
 python similarity.py -f file1.txt file2.txt
 ```
 
+### Using different similarity metrics
+
+```bash
+python similarity.py --metric euclidean "First text" "Second text"
+```
+
+Available metrics:
+- `cosine` (default) - Cosine similarity, range [-1, 1], higher is more similar
+- `dot` - Dot product, higher is more similar
+- `euclidean` - Euclidean distance, lower is more similar
+- `manhattan` - Manhattan distance (L1), lower is more similar
+- `chebyshev` - Chebyshev distance (L∞), lower is more similar
+- `pearson` - Pearson correlation, range [-1, 1], higher is more similar
+
 ### Examples
 
 **Comparing direct text:**
@@ -51,15 +65,27 @@ python similarity.py "I love cats" "I adore felines"
 python similarity.py --file document1.txt document2.txt
 ```
 
+**Using Euclidean distance:**
+```bash
+python similarity.py -m euclidean "Machine learning" "Deep learning"
+```
+
+**Combining file mode with custom metric:**
+```bash
+python similarity.py -f -m dot file1.txt file2.txt
+```
+
 Output:
 ```
-Similarity: 0.8234
+Cosine similarity: 0.8234
 ```
 
 The similarity score ranges from -1 to 1, where:
 - 1 means identical semantic meaning
 - 0 means unrelated
 - -1 means opposite meanings
+
+**Note:** For distance metrics (euclidean, manhattan, chebyshev), lower values indicate more similarity.
 
 ## Configuration
 

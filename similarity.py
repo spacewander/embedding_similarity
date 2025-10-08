@@ -51,14 +51,108 @@ def cosine_similarity(vec1: List[float], vec2: List[float]) -> float:
     return dot_product / (norm1 * norm2)
 
 
+def dot_product_similarity(vec1: List[float], vec2: List[float]) -> float:
+    """
+    Calculate dot product between two vectors.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+
+    Returns:
+        Dot product value
+    """
+    return np.dot(np.array(vec1), np.array(vec2))
+
+
+def euclidean_distance(vec1: List[float], vec2: List[float]) -> float:
+    """
+    Calculate Euclidean distance between two vectors.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+
+    Returns:
+        Euclidean distance (lower is more similar)
+    """
+    return np.linalg.norm(np.array(vec1) - np.array(vec2))
+
+
+def manhattan_distance(vec1: List[float], vec2: List[float]) -> float:
+    """
+    Calculate Manhattan distance between two vectors.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+
+    Returns:
+        Manhattan distance (lower is more similar)
+    """
+    return np.sum(np.abs(np.array(vec1) - np.array(vec2)))
+
+
+def chebyshev_distance(vec1: List[float], vec2: List[float]) -> float:
+    """
+    Calculate Chebyshev distance between two vectors.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+
+    Returns:
+        Chebyshev distance (lower is more similar)
+    """
+    return np.max(np.abs(np.array(vec1) - np.array(vec2)))
+
+
+def pearson_correlation(vec1: List[float], vec2: List[float]) -> float:
+    """
+    Calculate Pearson correlation coefficient between two vectors.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+
+    Returns:
+        Pearson correlation coefficient between -1 and 1
+    """
+    return np.corrcoef(vec1, vec2)[0, 1]
+
+
+def calculate_similarity(vec1: List[float], vec2: List[float], metric: str) -> float:
+    """
+    Calculate similarity/distance between two vectors using specified metric.
+
+    Args:
+        vec1: First embedding vector
+        vec2: Second embedding vector
+        metric: Similarity metric to use
+
+    Returns:
+        Similarity or distance score
+    """
+    metrics = {
+        'cosine': cosine_similarity,
+        'dot': dot_product_similarity,
+        'euclidean': euclidean_distance,
+        'manhattan': manhattan_distance,
+        'chebyshev': chebyshev_distance,
+        'pearson': pearson_correlation,
+    }
+
+    return metrics[metric](vec1, vec2)
+
+
 def read_text_input(text_or_path: str, is_file: bool) -> str:
     """
     Read text from either a direct string or a file.
-    
+
     Args:
         text_or_path: Text string or file path
         is_file: Whether to treat input as a file path
-        
+
     Returns:
         Text content as string
     """
@@ -91,6 +185,12 @@ def main():
         action="store_true",
         help="Treat arguments as file paths instead of direct text"
     )
+    parser.add_argument(
+        "-m", "--metric",
+        choices=['cosine', 'dot', 'euclidean', 'manhattan', 'chebyshev', 'pearson'],
+        default='cosine',
+        help="Similarity/distance metric to use (default: cosine)"
+    )
 
     args = parser.parse_args()
 
@@ -118,11 +218,14 @@ def main():
         embedding1 = get_embedding(client, text1, model)
         embedding2 = get_embedding(client, text2, model)
 
-        # Calculate similarity
-        similarity = cosine_similarity(embedding1, embedding2)
+        # Calculate similarity using selected metric
+        result = calculate_similarity(embedding1, embedding2, args.metric)
 
-        # Output the result
-        print(f"Similarity: {similarity:.4f}")
+        # Output the result with appropriate label
+        if args.metric in ['euclidean', 'manhattan', 'chebyshev']:
+            print(f"{args.metric.capitalize()} distance: {result:.4f}")
+        else:
+            print(f"{args.metric.capitalize()} similarity: {result:.4f}")
 
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
