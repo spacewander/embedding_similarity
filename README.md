@@ -15,9 +15,11 @@ cp .env.example .env
 ```
 
 Edit `.env` and add your OpenAI API key and configure other settings:
-- `OPENAI_API_KEY`: Your OpenAI API key (required)
+- `OPENAI_API_KEY`: Your OpenAI API key (required for OpenAI)
 - `OPENAI_BASE_URL`: OpenAI API base URL (optional, defaults to https://api.openai.com/v1)
-- `EMBEDDING_MODEL`: Embedding model name (optional, defaults to text-embedding-3-small)
+- `EMBEDDING_MODEL`: OpenAI embedding model name (optional, defaults to text-embedding-3-small)
+- `GEMINI_API_KEY`: Your Google Gemini API key (required for Gemini)
+- `GEMINI_EMBEDDING_MODEL`: Gemini embedding model name (optional, defaults to models/text-embedding-004)
 
 ## Usage
 
@@ -25,6 +27,12 @@ Edit `.env` and add your OpenAI API key and configure other settings:
 
 ```bash
 python similarity.py "First text to compare" "Second text to compare"
+```
+
+### Using Gemini Provider
+
+```bash
+python similarity.py --provider gemini "First text" "Second text"
 ```
 
 ### File comparison
@@ -91,11 +99,17 @@ The similarity score ranges from -1 to 1, where:
 
 All configuration is done via environment variables:
 
-- **OPENAI_API_KEY**: Your OpenAI API key (required)
+- **OPENAI_API_KEY**: Your OpenAI API key (required for OpenAI)
 - **OPENAI_BASE_URL**: Custom OpenAI-compatible endpoint (optional)
-- **EMBEDDING_MODEL**: Embedding model to use (optional, default: text-embedding-3-small)
+- **EMBEDDING_MODEL**: OpenAI embedding model to use (optional, default: text-embedding-3-small)
+- **GEMINI_API_KEY**: Your Google Gemini API key (required for Gemini)
+- **GEMINI_EMBEDDING_MODEL**: Gemini embedding model to use (optional, default: models/text-embedding-004)
 
 Available embedding models:
-- `text-embedding-3-small` (default, 1536 dimensions)
-- `text-embedding-3-large` (3072 dimensions)
-- `text-embedding-ada-002` (legacy, 1536 dimensions)
+- OpenAI:
+  - `text-embedding-3-small` (default, 1536 dimensions)
+  - `text-embedding-3-large` (3072 dimensions)
+  - `text-embedding-ada-002` (legacy, 1536 dimensions)
+- Gemini:
+  - `models/text-embedding-004` (default, 768 dimensions)
+  - `models/embedding-001` (legacy)

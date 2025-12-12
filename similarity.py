@@ -7,10 +7,12 @@ import argparse
 import os
 import sys
 from typing import List
+import time
 
 import numpy as np
 from dotenv import load_dotenv
 from openai import OpenAI
+import google.generativeai as genai
 
 
 def get_embedding(client: OpenAI, text: str, model: str) -> List[float]:
@@ -26,8 +28,35 @@ def get_embedding(client: OpenAI, text: str, model: str) -> List[float]:
         List of floats representing the embedding vector
     """
     text = text.replace("\n", " ")
+    now = time.time()
     response = client.embeddings.create(input=[text], model=model)
+    elapsed = time.time() - now
+    print(f"Embedding retrieved in {elapsed:.2f} seconds. Return date: {len(response.data[0].embedding)}", file=sys.stderr)
     return response.data[0].embedding
+
+
+def get_gemini_embedding(text: str, model: str) -> List[float]:
+    """
+    Get embedding vector for a given text using Google Gemini API.
+
+    Args:
+        text: Text to embed
+        model: Embedding model name
+
+    Returns:
+        List of floats representing the embedding vector
+    """
+    text = text.replace("\n", " ")
+    now = time.time()
+    result = genai.embed_content(
+        model=model,
+        content=text,
+        task_type="retrieval_document"
+    )
+    elapsed = time.time() - now
+    embedding = result['embedding']
+    print(f"Embedding retrieved in {elapsed:.2f} seconds. Return date: {len(embedding)}", file=sys.stderr)
+    return embedding
 
 
 def cosine_similarity(vec1: List[float], vec2: List[float]) -> float:
@@ -191,6 +220,12 @@ def main():
         default='cosine',
         help="Similarity/distance metric to use (default: cosine)"
     )
+    parser.add_argument(
+        "-p", "--provider",
+        choices=['openai', 'gemini'],
+        default='openai',
+        help="Embedding provider to use (default: openai)"
+    )
 
     args = parser.parse_args()
 
@@ -198,25 +233,40 @@ def main():
     text1 = read_text_input(args.text1, args.file)
     text2 = read_text_input(args.text2, args.file)
 
-    # Get configuration from environment variables
-    api_key = os.getenv("OPENAI_API_KEY")
-    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    model = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
-
-    # Validate API key
-    if not api_key:
-        print("Error: OPENAI_API_KEY environment variable is not set.", file=sys.stderr)
-        print("Please set it in your .env file or environment.", file=sys.stderr)
-        sys.exit(1)
-
     try:
-        # Initialize OpenAI client
-        # You could also try other vendors if you have OpenAI-compatible proxy set up with base_url.
-        client = OpenAI(api_key=api_key, base_url=base_url)
+        if args.provider == 'openai':
+            # Get configuration from environment variables
+            api_key = os.getenv("OPENAI_API_KEY")
+            base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+            model = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 
-        # Get embeddings for both texts
-        embedding1 = get_embedding(client, text1, model)
-        embedding2 = get_embedding(client, text2, model)
+            # Validate API key
+            if not api_key:
+                print("Error: OPENAI_API_KEY environment variable is not set.", file=sys.stderr)
+                print("Please set it in your .env file or environment.", file=sys.stderr)
+                sys.exit(1)
+
+            # Initialize OpenAI client
+            # You could also try other vendors if you have OpenAI-compatible proxy set up with base_url.
+            client = OpenAI(api_key=api_key, base_url=base_url)
+
+            # Get embeddings for both texts
+            embedding1 = get_embedding(client, text1, model)
+            embedding2 = get_embedding(client, text2, model)
+
+        elif args.provider == 'gemini':
+            api_key = os.getenv("GEMINI_API_KEY")
+            model = os.getenv("EMBEDDING_MODEL", "models/text-embedding-004")
+
+            if not api_key:
+                print("Error: GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
+                print("Please set it in your .env file or environment.", file=sys.stderr)
+                sys.exit(1)
+
+            genai.configure(api_key=api_key)
+
+            embedding1 = get_gemini_embedding(text1, model)
+            embedding2 = get_gemini_embedding(text2, model)
 
         # Calculate similarity using selected metric
         result = calculate_similarity(embedding1, embedding2, args.metric)
